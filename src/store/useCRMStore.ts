@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { Contact, Lead, Deal, Activity } from '../types'
 import { mockContacts, mockLeads, mockDeals, mockActivities } from '../data/mock'
 import { api } from '../lib/api'
@@ -41,7 +42,7 @@ interface CRMState {
   setLoading: (v: boolean) => void
 }
 
-export const useCRMStore = create<CRMState>((set, get) => {
+export const useCRMStore = create<CRMState>()(persist((set, get) => {
   // Load from Supabase on init if configured
   if (api.isConfigured()) {
     Promise.all([
@@ -129,4 +130,7 @@ export const useCRMStore = create<CRMState>((set, get) => {
     dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
     setLoading: (loading) => set({ loading }),
   }
-})
+}, {
+  name: 'crm-storage',
+  partialize: (s) => ({ contacts: s.contacts, leads: s.leads, deals: s.deals, activities: s.activities }),
+}))
