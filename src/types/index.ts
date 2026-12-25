@@ -58,7 +58,47 @@ export interface Activity {
   created_at: string
 }
 
-export type AccountType = 'customer' | 'partner' | 'prospect' | 'vendor'
+export type AccountType   = 'customer' | 'partner' | 'prospect' | 'vendor'
+export type TaskPriority  = 'low' | 'medium' | 'high' | 'urgent'
+export type TaskStatus    = 'todo' | 'in_progress' | 'done'
+export type CallDirection = 'inbound' | 'outbound'
+export type CallOutcome   = 'connected' | 'no_answer' | 'voicemail' | 'busy'
+export type MeetingStatus = 'scheduled' | 'completed' | 'cancelled'
+
+export interface Task {
+  id: string; title: string; description?: string
+  priority: TaskPriority; status: TaskStatus
+  due_date?: string; assignee?: string; related_to?: string
+  created_at: string
+}
+
+export interface Call {
+  id: string; contact: string; company?: string
+  direction: CallDirection; outcome: CallOutcome
+  duration?: number; notes?: string
+  date: string; time?: string; assignee?: string
+  created_at: string
+}
+
+export interface Meeting {
+  id: string; title: string
+  attendees: string[]; location?: string; agenda?: string
+  date: string; time?: string; duration?: number
+  status: MeetingStatus; related_to?: string
+  created_at: string
+}
+
+export interface FeedPost {
+  id: string; author: string; content: string
+  type: 'post' | 'system'; related_to?: string
+  created_at: string
+}
+
+export interface Document {
+  id: string; name: string; file_type: string
+  size?: string; url?: string; related_to?: string
+  tags: string[]; owner?: string; created_at: string
+}
 
 export interface Account {
   id: string

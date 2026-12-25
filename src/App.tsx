@@ -11,6 +11,11 @@ import Activities from './pages/Activities'
 import Reports from './pages/Reports'
 import Email from './pages/Email'
 import Accounts from './pages/Accounts'
+import Tasks from './pages/Tasks'
+import Calls from './pages/Calls'
+import Meetings from './pages/Meetings'
+import Feeds from './pages/Feeds'
+import Documents from './pages/Documents'
 
 const PAGE_TITLES: Record<string, string> = {
   '/':           'Dashboard',
@@ -21,6 +26,11 @@ const PAGE_TITLES: Record<string, string> = {
   '/reports':    'Reports & Analytics',
   '/email':      'Campaigns',
   '/accounts':   'Accounts',
+  '/tasks':      'Tasks',
+  '/calls':      'Calls',
+  '/meetings':   'Meetings',
+  '/feeds':      'Activity Feed',
+  '/documents':  'Documents',
 }
 
 function Layout() {
@@ -75,6 +85,11 @@ function Layout() {
             <Route path="/reports"    element={<Reports />}   />
             <Route path="/email"      element={<Email />}     />
             <Route path="/accounts"   element={<Accounts />}  />
+            <Route path="/tasks"      element={<Tasks />}     />
+            <Route path="/calls"      element={<Calls />}     />
+            <Route path="/meetings"   element={<Meetings />}  />
+            <Route path="/feeds"      element={<Feeds />}     />
+            <Route path="/documents"  element={<Documents />} />
           </Routes>
         </main>
       </div>

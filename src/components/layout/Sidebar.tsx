@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Star, DollarSign,
-  Activity, BarChart2, X, Building2, Mail, Megaphone,
+  Activity, BarChart2, X, Building2, Megaphone,
+  CheckSquare, Phone, CalendarDays, Rss, FolderOpen,
 } from 'lucide-react'
 
 const NAV = [
@@ -11,6 +12,11 @@ const NAV = [
   { to: '/leads',      label: 'Leads',       Icon: Star            },
   { to: '/deals',      label: 'Deals',       Icon: DollarSign      },
   { to: '/activities', label: 'Activities',  Icon: Activity        },
+  { to: '/tasks',      label: 'Tasks',       Icon: CheckSquare     },
+  { to: '/calls',      label: 'Calls',       Icon: Phone           },
+  { to: '/meetings',   label: 'Meetings',    Icon: CalendarDays    },
+  { to: '/feeds',      label: 'Feed',        Icon: Rss             },
+  { to: '/documents',  label: 'Documents',   Icon: FolderOpen      },
   { to: '/email',      label: 'Campaigns',   Icon: Megaphone       },
   { to: '/reports',    label: 'Reports',     Icon: BarChart2       },
 ]
