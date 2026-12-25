@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, Plus, Edit2, Users } from 'lucide-react'
+import { Search, Plus, Edit2, Trash2, Users, X } from 'lucide-react'
 import { useCRMStore } from '../store/useCRMStore'
 import { formatCurrency } from '../lib/utils'
 import type { Lead } from '../types'
@@ -8,16 +8,18 @@ import Badge from '../components/ui/Badge'
 import GoogleContactsModal from '../components/GoogleContactsModal'
 
 const SL: Record<string, string> = { new:'Mới', contacted:'Đã liên hệ', qualified:'Tiềm năng', lost:'Mất' }
-const SRC_ICON: Record<string, string> = { Website:'🌐', Referral:'🤝', LinkedIn:'💼', 'Cold Call':'📞', Facebook:'📘', Event:'🎪' }
+const SRC_ICON: Record<string, string> = { Website:'🌐', Referral:'🤝', LinkedIn:'💼', 'Cold Call':'📞', Facebook:'📘', Event:'🎪', 'Google Contacts':'📒' }
 const SOURCES = ['Website','Referral','LinkedIn','Cold Call','Facebook','Event']
+const BLANK = { name:'', company:'', email:'', phone:'', source:'Website', status:'new' as Lead['status'], value:'', assignee:'' }
 
 export default function Leads() {
-  const { leads, addLead, updateLead, notify } = useCRMStore()
+  const { leads, addLead, updateLead, deleteLead, notify } = useCRMStore()
   const [search, setSearch]      = useState('')
   const [filter, setFilter]      = useState('all')
   const [showAdd, setShowAdd]    = useState(false)
+  const [editing, setEditing]    = useState<Lead | null>(null)
   const [showGoogle, setShowGoogle] = useState(false)
-  const [form, setForm]          = useState({ name:'', company:'', email:'', phone:'', source:'Website', status:'new' as const, value:'', assignee:'' })
+  const [form, setForm]          = useState(BLANK)
 
   const filtered = useMemo(() => leads.filter((l) => {
     const q = search.toLowerCase()
@@ -32,13 +34,34 @@ export default function Leads() {
     notify(`${lead.name} → ${SL[next[lead.status]]}!`)
   }
 
-  const handleAdd = () => {
-    if (!form.name.trim()) return
-    addLead({ ...form, id: String(Date.now()), value: parseInt(form.value) || 0, created_at: new Date().toISOString() })
-    setForm({ name:'', company:'', email:'', phone:'', source:'Website', status:'new', value:'', assignee:'' })
-    setShowAdd(false)
-    notify('Thêm lead thành công!')
+  const openAdd = () => { setForm(BLANK); setShowAdd(true) }
+
+  const openEdit = (l: Lead) => {
+    setEditing(l)
+    setForm({ name: l.name, company: l.company ?? '', email: l.email, phone: l.phone ?? '', source: l.source, status: l.status, value: String(l.value), assignee: l.assignee ?? '' })
   }
+
+  const closeModal = () => { setShowAdd(false); setEditing(null) }
+
+  const handleSave = () => {
+    if (!form.name.trim()) return
+    const data = { ...form, value: parseInt(form.value) || 0 }
+    if (editing) {
+      updateLead(editing.id, data)
+      notify('Cập nhật lead thành công!')
+    } else {
+      addLead({ ...data, id: String(Date.now()), created_at: new Date().toISOString() })
+      notify('Thêm lead thành công!')
+    }
+    closeModal()
+  }
+
+  const handleDelete = (l: Lead) => {
+    deleteLead(l.id)
+    notify(`Đã xóa ${l.name}.`, 'info')
+  }
+
+  const inp = 'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100'
 
   return (
     <div className="p-3 md:p-6 fade-in">
@@ -59,12 +82,8 @@ export default function Leads() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Google Contacts import button */}
-          <button
-            onClick={() => setShowGoogle(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm"
-          >
-            {/* Google "G" logo */}
+          <button onClick={() => setShowGoogle(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
             <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
               <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -74,8 +93,7 @@ export default function Leads() {
             <span className="hidden sm:inline">Google Contacts</span>
             <span className="sm:hidden">Google</span>
           </button>
-
-          <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200">
+          <button onClick={openAdd} className="flex items-center gap-1.5 px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200">
             <Plus size={16} />
             <span className="hidden sm:inline">Thêm Lead</span>
             <span className="sm:hidden">Thêm</span>
@@ -83,7 +101,6 @@ export default function Leads() {
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         {(['new','contacted','qualified','lost'] as const).map((s) => (
           <div key={s} className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
@@ -134,7 +151,8 @@ export default function Leads() {
                         Nâng cấp →
                       </button>
                     )}
-                    <button className="p-1.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 text-gray-300"><Edit2 size={14} /></button>
+                    <button onClick={() => openEdit(l)} className="p-1.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 text-gray-300"><Edit2 size={14} /></button>
+                    <button onClick={() => handleDelete(l)} className="p-1.5 rounded-lg hover:bg-red-50 hover:text-red-500 text-gray-300"><Trash2 size={14} /></button>
                   </div>
                 </td>
               </tr>
@@ -151,19 +169,19 @@ export default function Leads() {
         </table>
       </div>
 
-      {/* Add Lead Modal */}
-      {showAdd && (
+      {/* Add / Edit Modal */}
+      {(showAdd || editing) && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md fade-in">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <h3 className="font-extrabold text-gray-800 text-lg">Thêm Lead mới</h3>
-              <button onClick={() => setShowAdd(false)} className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-500">✕</button>
+              <h3 className="font-extrabold text-gray-800 text-lg">{editing ? 'Chỉnh sửa Lead' : 'Thêm Lead mới'}</h3>
+              <button onClick={closeModal} className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-400"><X size={18} /></button>
             </div>
             <div className="p-5 grid grid-cols-2 gap-3">
-              {([['name','Họ tên *'],['company','Công ty'],['email','Email'],['phone','Điện thoại'],['assignee','Phụ trách'],['value','Giá trị (đ)']] as [keyof typeof form, string][]).map(([k,l]) => (
+              {([['name','Họ tên *'],['company','Công ty'],['email','Email'],['phone','Điện thoại'],['assignee','Phụ trách'],['value','Giá trị (đ)']] as [keyof typeof form, string][]).map(([k, l]) => (
                 <div key={k}>
                   <label className="block text-xs font-bold text-gray-500 mb-1">{l}</label>
-                  <input value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
+                  <input value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={inp} />
                 </div>
               ))}
               <div>
@@ -172,16 +190,23 @@ export default function Leads() {
                   {SOURCES.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Trạng thái</label>
+                <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Lead['status'] })} className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 bg-white">
+                  {Object.entries(SL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </div>
             </div>
             <div className="flex gap-3 px-5 pb-5">
-              <button onClick={() => setShowAdd(false)} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm font-bold text-gray-500 hover:bg-gray-50">Hủy</button>
-              <button onClick={handleAdd} className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600">Thêm Lead</button>
+              <button onClick={closeModal} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm font-bold text-gray-500 hover:bg-gray-50">Hủy</button>
+              <button onClick={handleSave} className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600">
+                {editing ? 'Lưu thay đổi' : 'Thêm Lead'}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Google Contacts Modal */}
       {showGoogle && (
         <GoogleContactsModal
           onClose={() => setShowGoogle(false)}

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, Plus, Edit2, Trash2 } from 'lucide-react'
+import { Search, Plus, Edit2, Trash2, X } from 'lucide-react'
 import { useCRMStore } from '../store/useCRMStore'
 import { formatCurrency } from '../lib/utils'
 import type { Contact } from '../types'
@@ -7,13 +7,15 @@ import Avatar from '../components/ui/Avatar'
 import Badge from '../components/ui/Badge'
 
 const FILTERS: [string, string][] = [['all','Tất cả'],['active','Hoạt động'],['inactive','Không HĐ']]
+const BLANK = { name:'', email:'', phone:'', company:'', role:'', city:'', status:'active' as const }
 
 export default function Contacts() {
-  const { contacts, addContact, deleteContact, notify } = useCRMStore()
-  const [search, setSearch]   = useState('')
-  const [filter, setFilter]   = useState('all')
-  const [showAdd, setShowAdd] = useState(false)
-  const [form, setForm]       = useState({ name:'', email:'', phone:'', company:'', role:'', city:'', status:'active' as const })
+  const { contacts, addContact, updateContact, deleteContact, notify } = useCRMStore()
+  const [search, setSearch]     = useState('')
+  const [filter, setFilter]     = useState('all')
+  const [showAdd, setShowAdd]   = useState(false)
+  const [editing, setEditing]   = useState<Contact | null>(null)
+  const [form, setForm]         = useState(BLANK)
 
   const filtered = useMemo(() => contacts.filter((c) => {
     const q = search.toLowerCase()
@@ -21,35 +23,57 @@ export default function Contacts() {
       && (filter === 'all' || c.status === filter)
   }), [contacts, search, filter])
 
-  const handleAdd = () => {
-    if (!form.name.trim() || !form.email.trim()) return
-    const newC: Contact = {
-      ...form,
-      id: String(Date.now()),
-      value: 0,
-      tags: [],
-      last_contact: new Date().toISOString().split('T')[0],
-      created_at: new Date().toISOString(),
-    }
-    addContact(newC)
-    setForm({ name:'', email:'', phone:'', company:'', role:'', city:'', status:'active' })
-    setShowAdd(false)
-    notify('Thêm contact thành công!')
+  const openAdd = () => { setForm(BLANK); setShowAdd(true) }
+
+  const openEdit = (c: Contact) => {
+    setEditing(c)
+    setForm({ name: c.name, email: c.email, phone: c.phone ?? '', company: c.company ?? '', role: c.role ?? '', city: c.city ?? '', status: c.status })
   }
+
+  const closeModal = () => { setShowAdd(false); setEditing(null) }
+
+  const handleSave = () => {
+    if (!form.name.trim() || !form.email.trim()) return
+    if (editing) {
+      updateContact(editing.id, form)
+      notify('Cập nhật contact thành công!')
+    } else {
+      const newC: Contact = { ...form, id: String(Date.now()), value: 0, tags: [], last_contact: new Date().toISOString().split('T')[0], created_at: new Date().toISOString() }
+      addContact(newC)
+      notify('Thêm contact thành công!')
+    }
+    closeModal()
+  }
+
+  const handleDelete = (c: Contact) => {
+    deleteContact(c.id)
+    notify(`Đã xóa ${c.name}.`, 'info')
+  }
+
+  const Field = ({ k, label }: { k: keyof typeof form; label: string }) => (
+    <div>
+      <label className="block text-xs font-bold text-gray-500 mb-1">{label}</label>
+      {k === 'status' ? (
+        <select value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value as Contact['status'] })}
+          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 bg-white">
+          <option value="active">Hoạt động</option>
+          <option value="inactive">Không hoạt động</option>
+        </select>
+      ) : (
+        <input value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
+      )}
+    </div>
+  )
 
   return (
     <div className="p-3 md:p-6 fade-in">
-      {/* Top bar */}
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm contact..."
-              className="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-sm w-56 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-            />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm contact..."
+              className="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-sm w-56 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
           </div>
           <div className="flex border border-gray-200 rounded-xl overflow-hidden bg-white">
             {FILTERS.map(([v, l]) => (
@@ -57,12 +81,11 @@ export default function Contacts() {
             ))}
           </div>
         </div>
-        <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200">
+        <button onClick={openAdd} className="flex items-center gap-1.5 px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200">
           <Plus size={16} />Thêm Contact
         </button>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         {[
           { l:'Tổng contacts', v:contacts.length, c:'text-blue-600 bg-blue-50' },
@@ -76,7 +99,6 @@ export default function Contacts() {
         ))}
       </div>
 
-      {/* Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
         <table className="w-full">
           <thead>
@@ -113,46 +135,43 @@ export default function Contacts() {
                 <td className="px-4 py-3 text-xs text-gray-400 font-medium">{c.last_contact}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button className="p-1.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors text-gray-300"><Edit2 size={14} /></button>
-                    <button onClick={() => { deleteContact(c.id); notify('Đã xóa contact.') }} className="p-1.5 rounded-lg hover:bg-red-50 hover:text-red-500 transition-colors text-gray-300"><Trash2 size={14} /></button>
+                    <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors text-gray-300"><Edit2 size={14} /></button>
+                    <button onClick={() => handleDelete(c)} className="p-1.5 rounded-lg hover:bg-red-50 hover:text-red-500 transition-colors text-gray-300"><Trash2 size={14} /></button>
                   </div>
                 </td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr><td colSpan={7} className="text-center py-16 text-gray-300">
-                <div className="flex flex-col items-center gap-2">
-                  <p className="font-medium">Không tìm thấy contact</p>
-                </div>
+                <p className="font-medium">Không tìm thấy contact</p>
               </td></tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Add Modal */}
-      {showAdd && (
+      {/* Add / Edit Modal */}
+      {(showAdd || editing) && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md fade-in">
             <div className="flex items-center justify-between p-5 border-b border-gray-100">
-              <h3 className="font-extrabold text-gray-800 text-lg">Thêm Contact mới</h3>
-              <button onClick={() => setShowAdd(false)} className="p-1.5 rounded-xl hover:bg-gray-100">✕</button>
+              <h3 className="font-extrabold text-gray-800 text-lg">{editing ? 'Chỉnh sửa Contact' : 'Thêm Contact mới'}</h3>
+              <button onClick={closeModal} className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-400"><X size={18} /></button>
             </div>
             <div className="p-5 grid grid-cols-2 gap-3">
-              {([['name','Họ tên *'],['email','Email *'],['phone','Điện thoại'],['role','Chức vụ'],['company','Công ty'],['city','Thành phố']] as [keyof typeof form, string][]).map(([k, l]) => (
-                <div key={k}>
-                  <label className="block text-xs font-bold text-gray-500 mb-1">{l}</label>
-                  <input
-                    value={form[k]}
-                    onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-              ))}
+              <Field k="name"    label="Họ tên *" />
+              <Field k="email"   label="Email *" />
+              <Field k="phone"   label="Điện thoại" />
+              <Field k="role"    label="Chức vụ" />
+              <Field k="company" label="Công ty" />
+              <Field k="city"    label="Thành phố" />
+              <div className="col-span-2"><Field k="status" label="Trạng thái" /></div>
             </div>
             <div className="flex gap-3 px-5 pb-5">
-              <button onClick={() => setShowAdd(false)} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm font-bold text-gray-500 hover:bg-gray-50">Hủy</button>
-              <button onClick={handleAdd} className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600">Thêm Contact</button>
+              <button onClick={closeModal} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm font-bold text-gray-500 hover:bg-gray-50">Hủy</button>
+              <button onClick={handleSave} className="flex-1 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600">
+                {editing ? 'Lưu thay đổi' : 'Thêm Contact'}
+              </button>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Contact, Lead, Deal, Activity } from '../types'
 import { mockContacts, mockLeads, mockDeals, mockActivities } from '../data/mock'
+import { api } from '../lib/api'
 
 interface Toast {
   id: number
@@ -16,7 +17,6 @@ interface CRMState {
   toasts: Toast[]
   loading: boolean
 
-  // Actions
   setContacts: (c: Contact[]) => void
   addContact: (c: Contact) => void
   updateContact: (id: string, data: Partial<Contact>) => void
@@ -41,40 +41,92 @@ interface CRMState {
   setLoading: (v: boolean) => void
 }
 
-export const useCRMStore = create<CRMState>((set) => ({
-  contacts:   mockContacts,
-  leads:      mockLeads,
-  deals:      mockDeals,
-  activities: mockActivities,
-  toasts:     [],
-  loading:    false,
+export const useCRMStore = create<CRMState>((set, get) => {
+  // Load from Supabase on init if configured
+  if (api.isConfigured()) {
+    Promise.all([
+      api.contacts.list(),
+      api.leads.list(),
+      api.deals.list(),
+      api.activities.list(),
+    ]).then(([contacts, leads, deals, activities]) => {
+      set({
+        contacts:   contacts   ?? mockContacts,
+        leads:      leads      ?? mockLeads,
+        deals:      deals      ?? mockDeals,
+        activities: activities ?? mockActivities,
+      })
+    })
+  }
 
-  setContacts:    (contacts)        => set({ contacts }),
-  addContact:     (c)               => set((s) => ({ contacts: [c, ...s.contacts] })),
-  updateContact:  (id, data)        => set((s) => ({ contacts: s.contacts.map((c) => c.id === id ? { ...c, ...data } : c) })),
-  deleteContact:  (id)              => set((s) => ({ contacts: s.contacts.filter((c) => c.id !== id) })),
+  return {
+    contacts:   mockContacts,
+    leads:      mockLeads,
+    deals:      mockDeals,
+    activities: mockActivities,
+    toasts:     [],
+    loading:    false,
 
-  setLeads:    (leads)       => set({ leads }),
-  addLead:     (l)           => set((s) => ({ leads: [l, ...s.leads] })),
-  updateLead:  (id, data)    => set((s) => ({ leads: s.leads.map((l) => l.id === id ? { ...l, ...data } : l) })),
-  deleteLead:  (id)          => set((s) => ({ leads: s.leads.filter((l) => l.id !== id) })),
+    setContacts: (contacts) => set({ contacts }),
+    addContact: (c) => {
+      set((s) => ({ contacts: [c, ...s.contacts] }))
+      api.contacts.create(c)
+    },
+    updateContact: (id, data) => {
+      set((s) => ({ contacts: s.contacts.map((c) => c.id === id ? { ...c, ...data } : c) }))
+      api.contacts.update(id, data)
+    },
+    deleteContact: (id) => {
+      set((s) => ({ contacts: s.contacts.filter((c) => c.id !== id) }))
+      api.contacts.delete(id)
+    },
 
-  setDeals:    (deals)       => set({ deals }),
-  addDeal:     (d)           => set((s) => ({ deals: [d, ...s.deals] })),
-  updateDeal:  (id, data)    => set((s) => ({ deals: s.deals.map((d) => d.id === id ? { ...d, ...data } : d) })),
-  deleteDeal:  (id)          => set((s) => ({ deals: s.deals.filter((d) => d.id !== id) })),
+    setLeads: (leads) => set({ leads }),
+    addLead: (l) => {
+      set((s) => ({ leads: [l, ...s.leads] }))
+      api.leads.create(l)
+    },
+    updateLead: (id, data) => {
+      set((s) => ({ leads: s.leads.map((l) => l.id === id ? { ...l, ...data } : l) }))
+      api.leads.update(id, data)
+    },
+    deleteLead: (id) => {
+      set((s) => ({ leads: s.leads.filter((l) => l.id !== id) }))
+      api.leads.delete(id)
+    },
 
-  setActivities:   (activities) => set({ activities }),
-  addActivity:     (a)          => set((s) => ({ activities: [a, ...s.activities] })),
-  updateActivity:  (id, data)   => set((s) => ({ activities: s.activities.map((a) => a.id === id ? { ...a, ...data } : a) })),
+    setDeals: (deals) => set({ deals }),
+    addDeal: (d) => {
+      set((s) => ({ deals: [d, ...s.deals] }))
+      api.deals.create(d)
+    },
+    updateDeal: (id, data) => {
+      set((s) => ({ deals: s.deals.map((d) => d.id === id ? { ...d, ...data } : d) }))
+      api.deals.update(id, data)
+    },
+    deleteDeal: (id) => {
+      set((s) => ({ deals: s.deals.filter((d) => d.id !== id) }))
+      api.deals.delete(id)
+    },
 
-  notify: (msg, type = 'success') =>
-    set((s) => {
-      const id = Date.now()
-      setTimeout(() => s.dismissToast(id), 3500)
-      return { toasts: [...s.toasts, { id, msg, type }] }
-    }),
+    setActivities: (activities) => set({ activities }),
+    addActivity: (a) => {
+      set((s) => ({ activities: [a, ...s.activities] }))
+      api.activities.create(a)
+    },
+    updateActivity: (id, data) => {
+      set((s) => ({ activities: s.activities.map((a) => a.id === id ? { ...a, ...data } : a) }))
+      api.activities.update(id, data)
+    },
 
-  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-  setLoading: (loading) => set({ loading }),
-}))
+    notify: (msg, type = 'success') =>
+      set((s) => {
+        const id = Date.now()
+        setTimeout(() => get().dismissToast(id), 3500)
+        return { toasts: [...s.toasts, { id, msg, type }] }
+      }),
+
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+    setLoading: (loading) => set({ loading }),
+  }
+})
