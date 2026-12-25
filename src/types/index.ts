@@ -19,16 +19,30 @@ export interface Contact {
   created_at: string
 }
 
+export type LeadRating = 'hot' | 'warm' | 'cold'
+
 export interface Lead {
   id: string
   name: string
   company?: string
   email: string
   phone?: string
+  mobile?: string
   source: string
   status: LeadStatus
+  rating?: LeadRating
   value: number
   assignee?: string
+  title?: string
+  website?: string
+  industry?: string
+  city?: string
+  country?: string
+  annual_revenue?: number
+  no_employees?: number
+  description?: string
+  converted?: boolean
+  external_id?: string
   created_at: string
 }
 
