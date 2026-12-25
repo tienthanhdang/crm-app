@@ -47,22 +47,36 @@ export default function Activities() {
 
   return (
     <div className="p-3 md:p-6 fade-in">
-      <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5 gap-3">
+        <div className="flex flex-col sm:flex-row gap-2">
+          {/* Type filter — icon only on mobile, icon+text on desktop */}
           <div className="flex border border-gray-200 rounded-xl overflow-hidden bg-white">
             {(['all','call','email','meeting','task'] as const).map((v) => (
-              <button key={v} onClick={() => setTypeF(v)} className={`px-3 py-2 text-xs font-bold transition-colors ${typeF === v ? 'bg-blue-500 text-white' : 'text-gray-500 hover:bg-gray-50'}`}>
-                {v === 'all' ? 'Tất cả' : TYPE_CFG[v].label}
+              <button key={v} onClick={() => setTypeF(v)}
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs font-bold transition-colors ${typeF === v ? 'bg-blue-500 text-white' : 'text-gray-500 hover:bg-gray-50'}`}>
+                {v === 'all'
+                  ? <span>Tất cả</span>
+                  : (
+                    <>
+                      <span className="flex-shrink-0">{TYPE_CFG[v].icon}</span>
+                      <span className="hidden sm:inline">{TYPE_CFG[v].label}</span>
+                    </>
+                  )
+                }
               </button>
             ))}
           </div>
+          {/* Status filter */}
           <div className="flex border border-gray-200 rounded-xl overflow-hidden bg-white">
             {([['all','Tất cả'],['upcoming','Sắp tới'],['completed','Đã xong']] as const).map(([v, l]) => (
-              <button key={v} onClick={() => setStatusF(v)} className={`px-3 py-2 text-xs font-bold transition-colors ${statusF === v ? 'bg-blue-500 text-white' : 'text-gray-500 hover:bg-gray-50'}`}>{l}</button>
+              <button key={v} onClick={() => setStatusF(v)}
+                className={`flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold transition-colors whitespace-nowrap ${statusF === v ? 'bg-blue-500 text-white' : 'text-gray-500 hover:bg-gray-50'}`}>
+                {l}
+              </button>
             ))}
           </div>
         </div>
-        <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200">
+        <button onClick={() => setShowAdd(true)} className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-sm font-bold hover:bg-blue-600 shadow-sm shadow-blue-200 sm:w-auto">
           <Plus size={16} />Thêm hoạt động
         </button>
       </div>
