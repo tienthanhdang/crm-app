@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Contact, Lead, Deal, Activity } from '../types'
+import type { Contact, Lead, Deal, Activity, Account } from '../types'
 import { mockContacts, mockLeads, mockDeals, mockActivities } from '../data/mock'
 import { api } from '../lib/api'
 
@@ -15,6 +15,7 @@ interface CRMState {
   leads: Lead[]
   deals: Deal[]
   activities: Activity[]
+  accounts: Account[]
   toasts: Toast[]
   loading: boolean
 
@@ -36,6 +37,10 @@ interface CRMState {
   setActivities: (a: Activity[]) => void
   addActivity: (a: Activity) => void
   updateActivity: (id: string, data: Partial<Activity>) => void
+
+  addAccount: (a: Account) => void
+  updateAccount: (id: string, data: Partial<Account>) => void
+  deleteAccount: (id: string) => void
 
   notify: (msg: string, type?: 'success' | 'error' | 'info') => void
   dismissToast: (id: number) => void
@@ -65,6 +70,7 @@ export const useCRMStore = create<CRMState>()(persist((set, get) => {
     leads:      mockLeads,
     deals:      mockDeals,
     activities: mockActivities,
+    accounts:   [],
     toasts:     [],
     loading:    false,
 
@@ -120,6 +126,10 @@ export const useCRMStore = create<CRMState>()(persist((set, get) => {
       api.activities.update(id, data)
     },
 
+    addAccount:    (a)        => set((s) => ({ accounts: [a, ...s.accounts] })),
+    updateAccount: (id, data) => set((s) => ({ accounts: s.accounts.map((a) => a.id === id ? { ...a, ...data } : a) })),
+    deleteAccount: (id)       => set((s) => ({ accounts: s.accounts.filter((a) => a.id !== id) })),
+
     notify: (msg, type = 'success') =>
       set((s) => {
         const id = Date.now()
@@ -132,5 +142,5 @@ export const useCRMStore = create<CRMState>()(persist((set, get) => {
   }
 }, {
   name: 'crm-storage',
-  partialize: (s) => ({ contacts: s.contacts, leads: s.leads, deals: s.deals, activities: s.activities }),
+  partialize: (s) => ({ contacts: s.contacts, leads: s.leads, deals: s.deals, activities: s.activities, accounts: s.accounts }),
 }))

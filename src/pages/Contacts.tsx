@@ -99,12 +99,12 @@ export default function Contacts() {
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden overflow-x-auto">
-        <table className="w-full">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+        <table className="w-full min-w-[700px]">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50/70">
               {['Contact','Liên hệ','Công ty & Địa điểm','Giá trị','Trạng thái','Liên hệ cuối',''].map((h, i) => (
-                <th key={i} className="text-left text-xs font-bold text-gray-400 px-4 py-3 uppercase tracking-wider">{h}</th>
+                <th key={i} className="text-left text-xs font-bold text-gray-400 px-4 py-3 uppercase tracking-wider whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -114,18 +114,18 @@ export default function Contacts() {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <Avatar name={c.name} id={c.id} size={36} />
-                    <div>
-                      <p className="text-sm font-bold text-gray-800">{c.name}</p>
-                      <p className="text-xs text-gray-400 font-medium">{c.role}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-800 truncate max-w-36">{c.name}</p>
+                      <p className="text-xs text-gray-400 font-medium truncate max-w-36">{c.role}</p>
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="text-sm text-gray-600">{c.email}</p>
+                  <p className="text-sm text-gray-600 truncate max-w-40">{c.email}</p>
                   <p className="text-xs text-gray-400">{c.phone}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="text-sm font-semibold text-gray-700">{c.company}</p>
+                  <p className="text-sm font-semibold text-gray-700 truncate max-w-32">{c.company}</p>
                   <p className="text-xs text-gray-400">{c.city}</p>
                 </td>
                 <td className="px-4 py-3 font-extrabold text-gray-800 text-sm">{formatCurrency(c.value)}</td>

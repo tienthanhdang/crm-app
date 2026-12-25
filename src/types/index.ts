@@ -58,6 +58,25 @@ export interface Activity {
   created_at: string
 }
 
+export type AccountType = 'customer' | 'partner' | 'prospect' | 'vendor'
+
+export interface Account {
+  id: string
+  name: string
+  industry?: string
+  website?: string
+  phone?: string
+  email?: string
+  city?: string
+  country?: string
+  employees?: number
+  revenue?: number
+  type: AccountType
+  owner?: string
+  description?: string
+  created_at: string
+}
+
 export interface KPI {
   total_revenue: number
   pipeline_value: number
